@@ -16,6 +16,7 @@ from app.utils import human_gb, human_left, price
 
 BTN_BUY = "🛒 Купить VPN"
 BTN_MY_KEYS = "🔑 Моя подписка"
+BTN_HOWTO = "📲 Как подключиться"
 BTN_PROFILE = "👤 Профиль"
 BTN_REF = "🤝 Пригласить друга"
 BTN_SUPPORT = "🆘 Поддержка"
@@ -43,6 +44,9 @@ def main_menu(is_admin: bool = False, trial_available: bool = False) -> InlineKe
     if is_admin:
         builder.button(text=BTN_ADMIN, callback_data="adm:panel")
     builder.adjust(2)
+    # Дубль кнопки из карточки подписки: отдельной строкой внизу, чтобы инструкция
+    # была под рукой сразу на старте, ещё до покупки.
+    builder.row(InlineKeyboardButton(text=BTN_HOWTO, callback_data="menu:howto"))
     return builder.as_markup()
 
 

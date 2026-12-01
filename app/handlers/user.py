@@ -58,6 +58,7 @@ from app.utils import (
     METHOD_RU,
     STATUS_RU,
     apps_instructions,
+    apps_instructions_no_sub,
     esc,
     fmt_dt,
     human_left,
@@ -72,8 +73,8 @@ router = Router(name="user")
 FAQ_TEXT = (
     "❓ <b>Частые вопросы</b>\n\n"
     "<b>Как подключиться?</b>\n"
-    "«🔑 Моя подписка» → выберите подписку → «📲 Как подключиться». Импортируйте ссылку в приложение "
-    "(v2rayNG, Hiddify, Streisand, NekoBox) и нажмите «Подключиться».\n\n"
+    "Нажмите «📲 Как подключиться» в главном меню (или «🔑 Моя подписка» → подписка → «📲 Как подключиться»). "
+    "Импортируйте ссылку в приложение (Happ, v2rayNG, Hiddify, Streisand) и нажмите «Подключиться».\n\n"
     "<b>Интернет не работает после подключения?</b>\n"
     "Проверьте, что приложение показывает «Подключено», перезапустите приложение, "
     "попробуйте другой сервер в списке. Если не помогло — напишите в поддержку.\n\n"
@@ -881,6 +882,30 @@ async def cb_pay(call: CallbackQuery, db: Database, cfg: Config, bot: Bot, yk=No
             return
         await _render_checkout(call, cfg, order_id, amount, url)
         return
+
+
+# ---------------------------------------------------------------------------
+# Как подключиться из главного меню
+# ---------------------------------------------------------------------------
+@router.callback_query(F.data == "menu:howto")
+async def cb_menu_howto(call: CallbackQuery, db: Database) -> None:
+    """Инструкция без захода в карточку: по действующей подписке или с подсказкой о покупке."""
+    sub = await db.active_subscription(call.from_user.id)
+    if sub is None:
+        rows = [[InlineKeyboardButton(text=BTN_BUY, callback_data="menu:buy")]]
+        if rt.trial_enabled and not await db.trial_used(call.from_user.id):
+            rows.append([InlineKeyboardButton(text=BTN_TRIAL, callback_data="menu:trial")])
+        rows.append([InlineKeyboardButton(text="◀️ В меню", callback_data="menu:main")])
+        await _edit_or_answer(call, apps_instructions_no_sub(),
+                              InlineKeyboardMarkup(inline_keyboard=rows))
+        await call.answer()
+        return
+    await _edit_or_answer(
+        call,
+        apps_instructions(sub["vpn_key"] or "", sub["sub_url"], int(sub["devices"])),
+        back_kb("menu:main", "🏠 В меню"),
+    )
+    await call.answer()
 
 
 # ---------------------------------------------------------------------------
